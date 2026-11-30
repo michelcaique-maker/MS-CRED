@@ -1,5 +1,5 @@
 /* MS Crédito Mobile - guarda o app no celular para funcionar sem internet. */
-var VERSAO = "mscredito-mobile-v2";
+var VERSAO = "mscredito-mobile-v3";
 var ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {
