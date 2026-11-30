@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MS Crédito">
+<title>MS Crédito · Simulador</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --escuro: #0f172a; --escuro2: #1e293b; --verde: #059669; --verde2: #047857; --verde-claro: #d1fae5;
+    --fundo: #f1f5f9; --branco: #fff; --borda: #e2e8f0; --texto: #0f172a; --texto2: #475569; --texto3: #94a3b8;
+    --vermelho: #dc2626; --vermelho-claro: #fee2e2; --amarelo: #fef3c7; --amarelo-t: #92400e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px; }
+  header { position: sticky; top: 0; z-index: 10; background: var(--escuro); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 12px; display: flex; align-items: center; gap: 10px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--verde); display: grid; place-items: center;
+    font-weight: 800; font-size: 14px; }
+  header .tit { flex: 1; line-height: 1.15; }
+  header .tit b { display: block; font-size: 16px; }
+  header .tit span { font-size: 12px; color: var(--texto3); }
+  .icone-btn { background: rgba(255,255,255,.08); border: 0; color: #fff; width: 40px; height: 40px; border-radius: 10px;
+    font-size: 20px; }
+  main { padding: 14px 14px calc(env(safe-area-inset-bottom) + 130px); max-width: 640px; margin: 0 auto; }
+  .card { background: var(--branco); border: 1px solid var(--borda); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .rot { display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--texto2); margin: 0 0 6px; }
+  .campo { margin-bottom: 12px; }
+  .campo:last-child { margin-bottom: 0; }
+  input[type=text], input[type=date], input[type=tel], input[type=number] { width: 100%; font-size: 17px; padding: 11px 12px;
+    border: 1px solid var(--borda); border-radius: 10px; background: #fff; color: var(--texto); outline: none;
+    -webkit-appearance: none; appearance: none; min-height: 46px; min-width: 0; max-width: 100%; }
+  html, body { overflow-x: hidden; }
+  input:focus { border-color: var(--verde); box-shadow: 0 0 0 3px var(--verde-claro); }
+  .grade2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chips.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .chips.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .chips.quatro .chip { font-size: 13px; padding: 10px 2px; }
+  .chip { border: 1px solid var(--borda); background: #fff; color: var(--texto2); border-radius: 10px; padding: 10px 8px;
+    font-size: 14px; font-weight: 600; text-align: center; min-height: 44px; }
+  .chip.on { background: var(--verde-claro); border-color: var(--verde); color: var(--verde2); }
+  .ajuda { font-size: 12.5px; color: var(--texto3); margin: 8px 2px 0; line-height: 1.35; }
+  .passo { display: flex; align-items: center; border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; }
+  .passo button { width: 46px; height: 46px; border: 0; background: var(--fundo); font-size: 22px; color: var(--texto); }
+  .passo input { border: 0; border-radius: 0; text-align: center; min-height: 44px; }
+  .passo input:focus { box-shadow: none; }
+  .chave { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 15px; }
+  .chave input { display: none; }
+  .chave .trilho { width: 46px; height: 28px; border-radius: 99px; background: var(--borda); position: relative; transition: .2s; flex: none; }
+  .chave .trilho::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: .2s; }
+  .chave input:checked + .trilho { background: var(--verde); }
+  .chave input:checked + .trilho::after { left: 21px; }
+  .destaque { background: var(--escuro); color: #fff; border: 0; }
+  .destaque .rot { color: var(--texto3); }
+  .grande { font-size: 32px; font-weight: 800; letter-spacing: -.02em; }
+  .sub { font-size: 13px; color: var(--texto3); margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .kpi { background: var(--escuro2); border-radius: 10px; padding: 10px; }
+  .kpi .rot { font-size: 10px; margin-bottom: 4px; }
+  .kpi b { font-size: 14px; white-space: nowrap; }
+  .alerta { border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 600; margin-top: 12px; }
+  .alerta.ruim { background: var(--vermelho-claro); color: var(--vermelho); }
+  .alerta.info { background: var(--amarelo); color: var(--amarelo-t); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: right; font-size: 11px; text-transform: uppercase; color: var(--texto2); padding: 6px 4px; border-bottom: 1px solid var(--borda); }
+  td { text-align: right; padding: 8px 4px; border-bottom: 1px solid #f1f5f9; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: center; }
+  th:nth-child(2), td:nth-child(2) { text-align: left; }
+  td small { color: var(--texto3); }
+  .barra { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.96); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--borda); padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px); display: flex; gap: 10px; z-index: 10; }
+  .barra { flex-direction: column; gap: 8px; }
+  .barra > div { max-width: 640px; margin: 0 auto; display: flex; gap: 10px; width: 100%; }
+  .resumo-barra { justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--texto2); }
+  .resumo-barra b { font-size: 19px; color: var(--texto); white-space: nowrap; margin-right: 10px; }
+  .resumo-barra span { text-align: right; }
+  .resumo-barra .ruim { color: var(--vermelho); font-weight: 700; }
+  .btn { flex: 1; border: 0; border-radius: 12px; min-height: 50px; font-size: 16px; font-weight: 700; }
+  .btn.pri { background: var(--verde); color: #fff; }
+  .btn.sec { background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); }
+  .btn:disabled, .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .vazio { text-align: center; color: var(--texto3); padding: 26px 8px; font-size: 15px; }
+  .erro { color: var(--vermelho); font-size: 14px; font-weight: 600; }
+  /* painel de configurações */
+  .painel { position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 20; display: none; align-items: flex-end; }
+  .painel.aberto { display: flex; }
+  .folha { background: var(--fundo); width: 100%; max-width: 640px; margin: 0 auto; border-radius: 18px 18px 0 0;
+    padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); max-height: 92vh; overflow: auto; }
+  .folha h2 { margin: 0 0 12px; font-size: 19px; }
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--escuro); color: #fff;
+    padding: 10px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 30; }
+  .toast.on { opacity: 1; }
+  .offline { font-size: 11px; color: var(--verde-claro); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">MS</div>
+  <div class="tit"><b>MS Crédito</b><span id="nomeEmpresa">Simulador de empréstimo</span> <span class="offline" id="statusOffline"></span></div>
+  <button class="icone-btn" id="abrirConfig" aria-label="Configurações">⚙</button>
+</header>
+
+<main>
+  <section class="card">
+    <span class="rot">Modalidade</span>
+    <div class="chips" id="modalidades"></div>
+    <p class="ajuda" id="ajudaModalidade"></p>
+  </section>
+
+  <section class="card">
+    <div class="grade2">
+      <div class="campo"><label class="rot" for="valor">Valor (R$)</label>
+        <input type="text" id="valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+      <div class="campo"><label class="rot" for="taxa" id="rotTaxa">Taxa (%) ao mês</label>
+        <input type="text" id="taxa" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+    </div>
+    <div class="campo"><span class="rot">Nº de parcelas</span>
+      <div class="passo"><button type="button" id="menos">−</button>
+        <input type="number" id="parcelas" inputmode="numeric" min="1" max="1000" value="12">
+        <button type="button" id="mais">+</button></div></div>
+    <div class="campo"><span class="rot">Periodicidade</span><div class="chips tres" id="periodos"></div></div>
+    <div class="grade2">
+      <div class="campo"><label class="rot" for="dataEmp">Empréstimo em</label><input type="date" id="dataEmp"></div>
+      <div class="campo"><label class="rot" for="primeiro">1º vencimento</label><input type="date" id="primeiro"></div>
+    </div>
+    <label class="chave">Não vencer aos domingos<input type="checkbox" id="pularDom" checked><span class="trilho"></span></label>
+    <label class="chave">Não vencer aos sábados<input type="checkbox" id="pularSab"><span class="trilho"></span></label>
+  </section>
+
+  <section class="card destaque" id="resultado">
+    <div class="vazio" style="color:#94a3b8">Preencha valor, taxa e parcelas.</div>
+  </section>
+
+  <section class="card" id="cardTabela" style="display:none">
+    <span class="rot">Parcelas</span>
+    <table><thead><tr><th>Nº</th><th>Vencimento</th><th>Parcela</th><th id="colExtra">Juros</th></tr></thead><tbody id="tabela"></tbody></table>
+  </section>
+
+  <section class="card">
+    <div class="grade2">
+      <div class="campo"><label class="rot" for="cliNome">Cliente (opcional)</label><input type="text" id="cliNome" autocomplete="off"></div>
+      <div class="campo"><label class="rot" for="cliFone">WhatsApp do cliente</label><input type="tel" id="cliFone" inputmode="tel" placeholder="(71) 99999-9999"></div>
+    </div>
+    <p class="ajuda">Usados só para enviar a simulação. Nada sai do seu celular.</p>
+  </section>
+</main>
+
+<div class="barra"><div class="resumo-barra" id="resumoBarra" style="display:none"></div><div>
+  <button class="btn sec" id="btnCopiar" disabled>Copiar</button>
+  <a class="btn pri" id="btnWhats" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar no WhatsApp</a>
+</div></div>
+
+<div class="painel" id="painel">
+  <div class="folha">
+    <h2>Configurações</h2>
+    <div class="card">
+      <div class="campo"><label class="rot" for="cfgEmpresa">Nome da financeira</label><input type="text" id="cfgEmpresa"></div>
+      <div class="campo"><label class="rot" for="cfgFone">Telefone de atendimento</label><input type="tel" id="cfgFone" inputmode="tel"></div>
+      <div class="campo"><label class="rot" for="cfgTeto">Teto de taxa (% ao mês, 0 = sem teto)</label><input type="text" id="cfgTeto" inputmode="decimal"></div>
+      <p class="ajuda">Use os mesmos valores do MS Crédito do computador. Ficam salvos só neste celular.</p>
+    </div>
+    <div class="card">
+      <span class="rot">Instalar no celular</span>
+      <p class="ajuda" style="margin-top:0">Android (Chrome): menu ⋮ → <b>Adicionar à tela inicial</b>.<br>
+        iPhone (Safari): botão compartilhar → <b>Adicionar à Tela de Início</b>.<br>
+        Depois de instalado, funciona sem internet.</p>
+    </div>
+    <button class="btn pri" style="width:100%" id="fecharConfig">Salvar e fechar</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*
+ * MS Crédito Mobile - motor de cálculo (mesmas regras do app/calculos.py do desktop).
+ * Dinheiro em CENTAVOS inteiros para não ter erro de arredondamento.
+ */
+(function (global) {
+  "use strict";
+
+  var MODALIDADES = {
+    price: "Parcelas fixas (Price)",
+    simples: "Juros simples mensais",
+    curto: "Taxa fixa (diário/semanal/mensal)",
+    bullet: "Só juros + principal no fim"
+  };
+  var PERIODICIDADES = { mensal: "Mensal", quinzenal: "Quinzenal", semanal: "Semanal", diario: "Diário" };
+  var PERIODOS_POR_MODALIDADE = {
+    price: ["mensal", "quinzenal", "semanal"],
+    simples: ["mensal", "quinzenal", "semanal"],
+    bullet: ["mensal", "quinzenal", "semanal"],
+    curto: ["diario", "semanal", "quinzenal", "mensal"]
+  };
+
+  function ErroCalculo(msg) { this.message = msg; this.name = "ErroCalculo"; }
+  ErroCalculo.prototype = Object.create(Error.prototype);
+
+  // arredonda para centavo (meio para cima), limpando ruído de ponto flutuante
+  function cent(x) {
+    var limpo = Math.round(x * 1e6) / 1e6;
+    return Math.floor(limpo + 0.5);
+  }
+
+  // ---------------------------------------------------------- datas (sem fuso: ano, mês, dia)
+  function d(ano, mes, dia) { return new Date(Date.UTC(ano, mes - 1, dia)); }
+  function iso(dt) { return dt.toISOString().slice(0, 10); }
+  function deIso(s) { var p = s.split("-"); return d(+p[0], +p[1], +p[2]); }
+  function addDias(dt, n) { return new Date(dt.getTime() + n * 86400000); }
+  function diasEntre(a, b) { return Math.round((b.getTime() - a.getTime()) / 86400000); }
+  function ultimoDia(ano, mes) { return new Date(Date.UTC(ano, mes, 0)).getUTCDate(); }
+
+  function somarMeses(dt, meses) {
+    var m = dt.getUTCMonth() + meses;
+    var ano = dt.getUTCFullYear() + Math.floor(m / 12);
+    var mes = ((m % 12) + 12) % 12 + 1;
+    return d(ano, mes, Math.min(dt.getUTCDate(), ultimoDia(ano, mes)));
+  }
+
+  function ajustar(dt, pularDom, pularSab) {
+    while ((pularDom && dt.getUTCDay() === 0) || (pularSab && dt.getUTCDay() === 6)) dt = addDias(dt, 1);
+    return dt;
+  }
+
+  function gerarVencimentos(primeiro, n, per, pularDom, pularSab) {
+    if (n < 1) throw new ErroCalculo("Informe pelo menos 1 parcela.");
+    var datas = [], k, dt;
+    if (per === "diario") {
+      dt = ajustar(primeiro, pularDom, pularSab);
+      for (k = 0; k < n; k++) {
+        datas.push(dt);
+        dt = ajustar(addDias(dt, 1), pularDom, pularSab);
+      }
+      return datas;
+    }
+    for (k = 0; k < n; k++) {
+      if (per === "mensal") dt = somarMeses(primeiro, k);
+      else if (per === "quinzenal") dt = addDias(primeiro, 15 * k);
+      else if (per === "semanal") dt = addDias(primeiro, 7 * k);
+      else throw new ErroCalculo("Periodicidade desconhecida.");
+      datas.push(ajustar(dt, pularDom, pularSab));
+    }
+    return datas;
+  }
+
+  // ---------------------------------------------------------- modalidades (valores em centavos)
+  function price(valorC, i, venc) {
+    var n = venc.length, pmt;
+    if (i === 0) pmt = cent(valorC / n);
+    else { var f = Math.pow(1 + i, n); pmt = cent(valorC * i * f / (f - 1)); }
+    var saldo = valorC, out = [];
+    venc.forEach(function (dt, idx) {
+      var juros = cent(saldo * i), amort, parcela;
+      if (idx === n - 1) { amort = saldo; parcela = amort + juros; }
+      else { parcela = pmt; amort = parcela - juros; }
+      saldo -= amort;
+      out.push({ numero: idx + 1, vencimento: dt, valor: parcela, juros: juros, amortizacao: amort, saldo: saldo });
+    });
+    return out;
+  }
+
+  function parcelasIguais(valorC, jurosTotal, venc) {
+    var n = venc.length, amortBase = cent(valorC / n), jurosBase = cent(jurosTotal / n);
+    var saldo = valorC, jr = jurosTotal, out = [];
+    venc.forEach(function (dt, idx) {
+      var amort = idx === n - 1 ? saldo : amortBase;
+      var juros = idx === n - 1 ? jr : jurosBase;
+      saldo -= amort; jr -= juros;
+      out.push({ numero: idx + 1, vencimento: dt, valor: amort + juros, juros: juros, amortizacao: amort, saldo: saldo });
+    });
+    return out;
+  }
+
+  function bullet(valorC, i, venc) {
+    var juros = cent(valorC * i), n = venc.length;
+    return venc.map(function (dt, idx) {
+      var ult = idx === n - 1;
+      return { numero: idx + 1, vencimento: dt, valor: juros + (ult ? valorC : 0), juros: juros,
+               amortizacao: ult ? valorC : 0, saldo: ult ? 0 : valorC };
+    });
+  }
+
+  function taxaEfetivaMensal(valorC, dataEmp, parcelas) {
+    var fluxo = parcelas.map(function (p) { return [diasEntre(dataEmp, p.vencimento) / 30, p.valor]; });
+    var soma = fluxo.reduce(function (s, f) { return s + f[1]; }, 0);
+    if (!fluxo.length || valorC <= 0 || soma <= valorC) return 0;
+    function vp(t) {
+      return fluxo.reduce(function (s, f) { return s + f[1] / Math.pow(1 + t, Math.max(f[0], 0)); }, 0) - valorC;
+    }
+    var lo = 0, hi = 1;
+    while (vp(hi) > 0 && hi < 1e6) hi *= 2;
+    for (var k = 0; k < 200; k++) {
+      var mid = (lo + hi) / 2;
+      if (vp(mid) > 0) lo = mid; else hi = mid;
+    }
+    return Math.round((lo + hi) / 2 * 100 * 1e4) / 1e4;
+  }
+
+  /*
+   * simular({modalidade, valor (reais), taxa (%), n, dataEmprestimo (Date), primeiroVencimento (Date),
+   *          periodicidade, pularDomingos, pularSabados})
+   */
+  function simular(o) {
+    var valorC = Math.round(Number(o.valor) * 100);
+    var taxa = Number(o.taxa), n = parseInt(o.n, 10);
+    if (!(valorC > 0)) throw new ErroCalculo("O valor emprestado precisa ser maior que zero.");
+    if (!(taxa >= 0)) throw new ErroCalculo("A taxa não pode ser negativa.");
+    if (!(n >= 1 && n <= 1000)) throw new ErroCalculo("Quantidade de parcelas inválida (1 a 1000).");
+    if (!MODALIDADES[o.modalidade]) throw new ErroCalculo("Modalidade inválida.");
+    if (!o.primeiroVencimento) throw new ErroCalculo("Informe a data do 1º vencimento.");
+    if (o.primeiroVencimento < o.dataEmprestimo)
+      throw new ErroCalculo("O primeiro vencimento não pode ser antes da data do empréstimo.");
+
+    var venc = gerarVencimentos(o.primeiroVencimento, n, o.periodicidade, !!o.pularDomingos, !!o.pularSabados);
+    var i = taxa / 100, parcelas;
+    if (o.modalidade === "price") parcelas = price(valorC, i, venc);
+    else if (o.modalidade === "simples") parcelas = parcelasIguais(valorC, cent(valorC * i * n), venc);
+    else if (o.modalidade === "curto") parcelas = parcelasIguais(valorC, cent(valorC * i), venc);
+    else parcelas = bullet(valorC, i, venc);
+
+    var total = parcelas.reduce(function (s, p) { return s + p.valor; }, 0);
+    var juros = parcelas.reduce(function (s, p) { return s + p.juros; }, 0);
+    return {
+      modalidade: o.modalidade, periodicidade: o.periodicidade, valor: valorC, taxa: taxa, n: n,
+      dataEmprestimo: o.dataEmprestimo, parcelas: parcelas, total: total, totalJuros: juros,
+      taxaEfetiva: taxaEfetivaMensal(valorC, o.dataEmprestimo, parcelas)
+    };
+  }
+
+  var api = {
+    MODALIDADES: MODALIDADES, PERIODICIDADES: PERIODICIDADES, PERIODOS_POR_MODALIDADE: PERIODOS_POR_MODALIDADE,
+    ErroCalculo: ErroCalculo, simular: simular, somarMeses: somarMeses, addDias: addDias, d: d, iso: iso,
+    deIso: deIso, gerarVencimentos: gerarVencimentos, taxaEfetivaMensal: taxaEfetivaMensal
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else global.Calc = api;
+})(this);
+
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var AJUDA = {
+    price: "Parcelas iguais; os juros incidem sobre o saldo devedor (Tabela Price).",
+    simples: "Juros = valor × taxa × nº de parcelas, divididos igualmente nas parcelas.",
+    curto: "Contrato fixo: taxa única sobre o valor (ex.: 20% de R$ 1.000 = R$ 1.200), em parcelas iguais diárias, semanais, quinzenais ou mensais.",
+    bullet: "Paga só os juros a cada período e devolve o valor emprestado na última parcela."
+  };
+  var DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  var estado = { modalidade: "price", periodicidade: "mensal", sim: null, primeiroManual: false };
+
+  // ------------------------------------------------ armazenamento local (protegido)
+  function ler(k, padrao) { try { var v = localStorage.getItem("mscredito." + k); return v === null ? padrao : v; } catch (e) { return padrao; } }
+  function gravar(k, v) { try { localStorage.setItem("mscredito." + k, v); } catch (e) {} }
+
+  // ------------------------------------------------ formatação
+  function numero(txt) {
+    var s = String(txt || "").replace(/[R$\s%]/g, "");
+    if (!s) return NaN;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    return Number(s);
+  }
+  function moedaC(c) {
+    var neg = c < 0; c = Math.abs(c);
+    var r = Math.floor(c / 100), cc = String(c % 100).padStart(2, "0");
+    return (neg ? "-" : "") + "R$ " + String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + cc;
+  }
+  function pct(v, casas) { return v.toFixed(casas === undefined ? 2 : casas).replace(".", ",") + "%"; }
+  function dataBr(dt) { var s = Calc.iso(dt); return s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4); }
+  function hoje() { var n = new Date(); return Calc.d(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+  function fone(t) {
+    var d = String(t || "").replace(/\D/g, "").slice(0, 11);
+    if (d.length > 10) return d.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
+    if (d.length > 6) return d.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
+    if (d.length > 2) return d.replace(/(\d{2})(\d+)/, "($1) $2");
+    return d;
+  }
+  function mascaraMoeda(el) {
+    // digitação estilo calculadora: 1 -> 0,01 ; 1234 -> 12,34
+    var d = el.value.replace(/\D/g, "").replace(/^0+/, "");
+    if (!d) { el.value = ""; return; }
+    while (d.length < 3) d = "0" + d;
+    var r = d.slice(0, -2), c = d.slice(-2);
+    el.value = r.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + c;
+  }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("on"); setTimeout(function () { t.classList.remove("on"); }, 1800); }
+
+  // ------------------------------------------------ chips
+  function montarChips(cont, opcoes, atual, aoEscolher) {
+    cont.innerHTML = "";
+    Object.keys(opcoes).forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip" + (k === atual ? " on" : ""); b.textContent = opcoes[k];
+      b.onclick = function () { aoEscolher(k); };
+      cont.appendChild(b);
+    });
+  }
+  function montarModalidades() {
+    montarChips($("modalidades"), Calc.MODALIDADES, estado.modalidade, function (k) {
+      estado.modalidade = k;
+      var ops = Calc.PERIODOS_POR_MODALIDADE[k];
+      estado.periodicidade = ops[0]; // igual ao desktop: cada modalidade começa na sua periodicidade principal
+      estado.primeiroManual = false;
+      atualizarTudo();
+    });
+    $("ajudaModalidade").textContent = AJUDA[estado.modalidade];
+    $("rotTaxa").textContent = estado.modalidade === "curto" ? "Taxa total (%)" : "Taxa (%) ao período";
+  }
+  function montarPeriodos() {
+    var ops = {};
+    Calc.PERIODOS_POR_MODALIDADE[estado.modalidade].forEach(function (p) { ops[p] = Calc.PERIODICIDADES[p]; });
+    $("periodos").className = "chips " + (Object.keys(ops).length === 4 ? "quatro" : "tres");
+    montarChips($("periodos"), ops, estado.periodicidade, function (k) {
+      estado.periodicidade = k; estado.primeiroManual = false; atualizarTudo();
+    });
+  }
+  function sugerirPrimeiro() {
+    if (estado.primeiroManual) return;
+    var base = $("dataEmp").value ? Calc.deIso($("dataEmp").value) : hoje();
+    var p = estado.periodicidade, prox;
+    if (p === "diario") prox = Calc.addDias(base, 1);
+    else if (p === "semanal") prox = Calc.addDias(base, 7);
+    else if (p === "quinzenal") prox = Calc.addDias(base, 15);
+    else prox = Calc.somarMeses(base, 1);
+    $("primeiro").value = Calc.iso(prox);
+  }
+  function atualizarTudo() { montarModalidades(); montarPeriodos(); sugerirPrimeiro(); calcular(); }
+
+  // ------------------------------------------------ cálculo
+  function calcular() {
+    var res = $("resultado"), tab = $("tabela");
+    var valor = numero($("valor").value), taxa = numero($("taxa").value), n = parseInt($("parcelas").value, 10);
+    estado.sim = null;
+    $("btnCopiar").disabled = true;
+    $("btnWhats").setAttribute("aria-disabled", "true");
+    $("resumoBarra").style.display = "none";
+    if (!(valor > 0) || isNaN(taxa) || !(n >= 1)) {
+      res.innerHTML = '<div class="vazio" style="color:#94a3b8">Preencha valor, taxa e parcelas.</div>';
+      $("cardTabela").style.display = "none"; return;
+    }
+    try {
+      estado.sim = Calc.simular({
+        modalidade: estado.modalidade, periodicidade: estado.periodicidade, valor: valor, taxa: taxa, n: n,
+        dataEmprestimo: $("dataEmp").value ? Calc.deIso($("dataEmp").value) : hoje(),
+        primeiroVencimento: $("primeiro").value ? Calc.deIso($("primeiro").value) : null,
+        pularDomingos: $("pularDom").checked, pularSabados: $("pularSab").checked
+      });
+    } catch (e) {
+      res.innerHTML = '<div class="vazio erro" style="color:#fca5a5">' + e.message + "</div>";
+      $("cardTabela").style.display = "none"; return;
+    }
+    var s = estado.sim, ps = s.parcelas;
+    var vals = ps.map(function (p) { return p.valor; });
+    var variam = Math.max.apply(null, vals) - Math.min.apply(null, vals) > ps.length; // centavos
+    var teto = numero(ler("teto", "0")) || 0;
+    var acima = teto > 0 && s.taxaEfetiva > teto;
+    var html = '<span class="rot">' + (variam ? "1ª parcela" : "Parcela") + "</span>" +
+      '<div class="grande">' + s.n + "× " + moedaC(ps[0].valor) + "</div>" +
+      '<div class="sub">' + Calc.PERIODICIDADES[s.periodicidade].toLowerCase() + " · 1º vencimento " + dataBr(ps[0].vencimento) + "</div>" +
+      '<div class="kpis"><div class="kpi"><span class="rot">Total</span><b>' + moedaC(s.total) + "</b></div>" +
+      '<div class="kpi"><span class="rot">Juros</span><b>' + moedaC(s.totalJuros) + "</b></div>" +
+      '<div class="kpi"><span class="rot">Taxa efetiva</span><b>' + pct(s.taxaEfetiva) + " a.m.</b></div></div>";
+    if (acima) html += '<div class="alerta ruim">⚠ Taxa efetiva acima do teto configurado (' + pct(teto) + " ao mês).</div>";
+    else if (variam) html += '<div class="alerta info">As parcelas têm valores diferentes. Veja a tabela.</div>';
+    res.innerHTML = html;
+    // contrato fixo (taxa fixa): sem juros/amortização por parcela, mostra quanto falta pagar
+    var fixo = s.modalidade === "curto", restante = s.total;
+    $("colExtra").textContent = fixo ? "Falta pagar" : "Juros";
+    tab.innerHTML = ps.map(function (p) {
+      restante -= p.valor;
+      return "<tr><td>" + p.numero + "</td><td>" + dataBr(p.vencimento) + " <small>" + DIAS[p.vencimento.getUTCDay()] +
+        "</small></td><td>" + moedaC(p.valor) + "</td><td>" + moedaC(fixo ? restante : p.juros) + "</td></tr>";
+    }).join("");
+    $("cardTabela").style.display = "";
+    $("btnCopiar").disabled = false;
+    $("btnWhats").setAttribute("aria-disabled", "false");
+    atualizarLinkWhats();
+    var rb = $("resumoBarra");
+    rb.innerHTML = "<b>" + s.n + "× " + moedaC(ps[0].valor) + "</b><span" + (acima ? ' class="ruim"' : "") + ">" +
+      "total " + moedaC(s.total) + " · " + pct(s.taxaEfetiva) + " a.m." + (acima ? " ⚠" : "") + "</span>";
+    rb.style.display = "flex";
+  }
+
+  // ------------------------------------------------ texto para enviar
+  function textoSimulacao() {
+    var s = estado.sim; if (!s) return "";
+    var ps = s.parcelas, emp = ler("empresa", ""), foneAt = ler("fone", "");
+    var nome = $("cliNome").value.trim();
+    var linhas = [];
+    linhas.push("*Simulação de empréstimo" + (emp ? " - " + emp : "") + "*");
+    if (nome) linhas.push("Cliente: " + nome);
+    linhas.push("Valor: " + moedaC(s.valor));
+    linhas.push("Modalidade: " + Calc.MODALIDADES[s.modalidade]);
+    var vals = ps.map(function (p) { return p.valor; });
+    if (Math.max.apply(null, vals) - Math.min.apply(null, vals) <= ps.length) {
+      linhas.push("Parcelas: " + s.n + "x de " + moedaC(ps[0].valor) + " (" + Calc.PERIODICIDADES[s.periodicidade].toLowerCase() + ")");
+    } else {
+      linhas.push("Parcelas (" + Calc.PERIODICIDADES[s.periodicidade].toLowerCase() + "):");
+      ps.slice(0, 24).forEach(function (p) { linhas.push("  " + p.numero + ") " + dataBr(p.vencimento) + " - " + moedaC(p.valor)); });
+      if (ps.length > 24) linhas.push("  ... e mais " + (ps.length - 24) + " parcela(s)");
+    }
+    linhas.push("1º vencimento: " + dataBr(ps[0].vencimento) + " | último: " + dataBr(ps[ps.length - 1].vencimento));
+    linhas.push("Total a pagar: " + moedaC(s.total));
+    linhas.push("Taxa efetiva: " + pct(s.taxaEfetiva) + " ao mês");
+    linhas.push("");
+    linhas.push("_Simulação sem valor de contrato, sujeita a análise de crédito._");
+    if (foneAt) linhas.push("Atendimento: " + foneAt);
+    return linhas.join("\n");
+  }
+  function atualizarLinkWhats() {
+    var txt = textoSimulacao(); if (!txt) return;
+    var d = $("cliFone").value.replace(/\D/g, "");
+    if (d && d.indexOf("55") !== 0) d = "55" + d;
+    $("btnWhats").href = "https://wa.me/" + d + "?text=" + encodeURIComponent(txt);
+  }
+  function copiar() {
+    var txt = textoSimulacao(); if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast("Simulação copiada"); }, function () { fallbackCopiar(txt); });
+    } else fallbackCopiar(txt);
+  }
+  function fallbackCopiar(txt) {
+    var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("Simulação copiada"); } catch (e) { toast("Não foi possível copiar"); }
+    document.body.removeChild(ta);
+  }
+
+  // ------------------------------------------------ configurações
+  function abrirConfig() {
+    $("cfgEmpresa").value = ler("empresa", ""); $("cfgFone").value = ler("fone", ""); $("cfgTeto").value = ler("teto", "");
+    $("painel").classList.add("aberto");
+  }
+  function fecharConfig() {
+    gravar("empresa", $("cfgEmpresa").value.trim()); gravar("fone", fone($("cfgFone").value)); gravar("teto", $("cfgTeto").value.trim());
+    $("painel").classList.remove("aberto");
+    $("nomeEmpresa").textContent = ler("empresa", "") || "Simulador de empréstimo";
+    calcular();
+  }
+
+  // ------------------------------------------------ eventos
+  $("valor").addEventListener("input", function () { mascaraMoeda(this); calcular(); });
+  $("taxa").addEventListener("input", function () { this.value = this.value.replace(/[^\d,\.]/g, ""); calcular(); });
+  $("parcelas").addEventListener("input", calcular);
+  $("menos").onclick = function () { var v = parseInt($("parcelas").value, 10) || 1; $("parcelas").value = Math.max(1, v - 1); calcular(); };
+  $("mais").onclick = function () { var v = parseInt($("parcelas").value, 10) || 0; $("parcelas").value = Math.min(1000, v + 1); calcular(); };
+  $("dataEmp").addEventListener("change", function () { sugerirPrimeiro(); calcular(); });
+  $("primeiro").addEventListener("change", function () { estado.primeiroManual = true; calcular(); });
+  $("pularDom").addEventListener("change", calcular);
+  $("pularSab").addEventListener("change", calcular);
+  $("cliFone").addEventListener("input", function () { this.value = fone(this.value); atualizarLinkWhats(); });
+  $("cliNome").addEventListener("input", atualizarLinkWhats);
+  $("cfgFone").addEventListener("input", function () { this.value = fone(this.value); });
+  $("btnCopiar").onclick = copiar;
+  $("abrirConfig").onclick = abrirConfig;
+  $("fecharConfig").onclick = fecharConfig;
+  $("painel").addEventListener("click", function (e) { if (e.target === this) fecharConfig(); });
+
+  $("dataEmp").value = Calc.iso(hoje());
+  $("nomeEmpresa").textContent = ler("empresa", "") || "Simulador de empréstimo";
+  atualizarTudo();
+
+  // ------------------------------------------------ offline (service worker)
+  function status() { $("statusOffline").textContent = navigator.onLine ? "" : "· offline"; }
+  window.addEventListener("online", status); window.addEventListener("offline", status); status();
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
