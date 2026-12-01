@@ -140,6 +140,7 @@
     <label class="chave">Não vencer aos sábados<input type="checkbox" id="pularSab"><span class="trilho"></span></label>
   </section>
 
+  <p class="ajuda" style="margin:0 4px 8px">A taxa de juros aparece só aqui na tela, para o consultor. O PDF e a mensagem enviada ao cliente não mostram taxa nem juros.</p>
   <section class="card destaque" id="resultado">
     <div class="vazio" style="color:#94a3b8">Preencha valor, taxa e parcelas.</div>
   </section>
@@ -741,14 +742,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var r = Math.floor(c / 100), cc = String(c % 100).padStart(2, "0");
     return (neg ? "-" : "") + "R$ " + String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + cc;
   }
-  function pct(v) { return v.toFixed(2).replace(".", ",") + "%"; }
   function dataBr(dt) { var s = dt.toISOString().slice(0, 10); return s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4); }
 
   /*
    * sim: resultado de Calc.simular; cfg: {empresa, fone}; cliente: nome (opcional).
    * Retorna um Blob application/pdf.
    */
-  function gerarPdfSimulacao(sim, cfg, cliente, Calc) {
+  function gerarPdfSimulacao(sim, cfg, cliente) {
     var jsPDF = global.jspdf.jsPDF;
     var doc = new jsPDF({ unit: "mm", format: "a4" });
     var W = 210, ML = 12;
@@ -777,16 +777,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     doc.text("Emitida em " + hojeTxt + ". Simulação sem valor de contrato, sujeita a análise de crédito.", ML, 48);
 
     // Dados
-    var fixo = sim.modalidade === "curto";
     var linhas = [];
     if (cliente) linhas.push(["Cliente", cliente]);
-    linhas.push(["Modalidade", Calc.MODALIDADES[sim.modalidade]]);
     linhas.push(["Valor emprestado", moedaC(sim.valor)]);
-    linhas.push([fixo ? "Taxa total da operação" : "Taxa ao período", pct(sim.taxa)]);
     linhas.push(["Parcelas", sim.n + " (" + Calc.PERIODICIDADES[sim.periodicidade].toLowerCase() + ")"]);
     linhas.push(["Total a pagar", moedaC(sim.total)]);
-    linhas.push(["Total de juros", moedaC(sim.totalJuros)]);
-    linhas.push(["Taxa efetiva mensal", pct(sim.taxaEfetiva)]);
+    // A taxa de juros NÃO vai para o cliente: fica só na tela do consultor.
     var y = 57;
     linhas.forEach(function (l) {
       doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor.apply(doc, CINZA);
@@ -797,11 +793,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     });
     y += 4;
 
-    // Tabela (contrato fixo: sem juros/amortização por parcela, mostra quanto falta pagar)
-    var cols = fixo
-      ? [["Nº", 20, "center"], ["Vencimento", 50, "center"], ["Parcela", 56, "right"], ["Falta pagar", 60, "right"]]
-      : [["Nº", 14, "center"], ["Vencimento", 34, "center"], ["Parcela", 36, "right"], ["Juros", 34, "right"],
-         ["Amortização", 34, "right"], ["Saldo", 34, "right"]];
+    // Tabela para o cliente: sem juros nem amortização, só quanto falta pagar
+    var cols = [["Nº", 20, "center"], ["Vencimento", 50, "center"], ["Parcela", 56, "right"], ["Falta pagar", 60, "right"]];
     function cabecalhoTabela() {
       doc.setFillColor.apply(doc, VERDE);
       doc.rect(ML, y, cols.reduce(function (s, c) { return s + c[1]; }, 0), 7, "F");
@@ -823,9 +816,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       if (y > 280) { doc.addPage(); y = 15; cabecalhoTabela(); }
       restante -= p.valor;
       if (k % 2) { doc.setFillColor.apply(doc, LISTRA); doc.rect(ML, y, largura, 6, "F"); }
-      var vals = fixo
-        ? [String(p.numero), dataBr(p.vencimento), moedaC(p.valor), moedaC(restante)]
-        : [String(p.numero), dataBr(p.vencimento), moedaC(p.valor), moedaC(p.juros), moedaC(p.amortizacao), moedaC(p.saldo)];
+      var vals = [String(p.numero), dataBr(p.vencimento), moedaC(p.valor), moedaC(restante)];
       doc.setFontSize(9);
       var x = ML;
       cols.forEach(function (c, i) { celula(vals[i], x, c[1], c[2], y + 4.2); x += c[1]; });
@@ -836,10 +827,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var x0 = ML + cols[0][1] + cols[1][1];
     doc.text("TOTAL", x0 - 2, y + 5, { align: "right" });
     doc.text(moedaC(sim.total), x0 + cols[2][1] - 2, y + 5, { align: "right" });
-    if (!fixo) {
-      doc.text(moedaC(sim.totalJuros), x0 + cols[2][1] + cols[3][1] - 2, y + 5, { align: "right" });
-      doc.text(moedaC(sim.valor), x0 + cols[2][1] + cols[3][1] + cols[4][1] - 2, y + 5, { align: "right" });
-    }
     return doc.output("blob");
   }
 
@@ -1001,7 +988,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     linhas.push("*Simulação de empréstimo" + (emp ? " - " + emp : "") + "*");
     if (nome) linhas.push("Cliente: " + nome);
     linhas.push("Valor: " + moedaC(s.valor));
-    linhas.push("Modalidade: " + Calc.MODALIDADES[s.modalidade]);
     var vals = ps.map(function (p) { return p.valor; });
     if (Math.max.apply(null, vals) - Math.min.apply(null, vals) <= ps.length) {
       linhas.push("Parcelas: " + s.n + "x de " + moedaC(ps[0].valor) + " (" + Calc.PERIODICIDADES[s.periodicidade].toLowerCase() + ")");
@@ -1012,7 +998,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     }
     linhas.push("1º vencimento: " + dataBr(ps[0].vencimento) + " | último: " + dataBr(ps[ps.length - 1].vencimento));
     linhas.push("Total a pagar: " + moedaC(s.total));
-    linhas.push("Taxa efetiva: " + pct(s.taxaEfetiva) + " ao mês");
+    // a taxa de juros não vai para o cliente (fica só na tela do consultor)
     linhas.push("");
     linhas.push("_Simulação sem valor de contrato, sujeita a análise de crédito._");
     if (foneAt) linhas.push("Atendimento: " + foneAt);
@@ -1047,7 +1033,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     var blob;
     try {
       blob = gerarPdfSimulacao(estado.sim, { empresa: ler("empresa", ""), fone: ler("fone", "") },
-                               $("cliNome").value.trim(), Calc);
+                               $("cliNome").value.trim());
     } catch (e) { toast("Não foi possível gerar o PDF"); return; }
     var nome = nomeArquivo();
     var arquivo = null;
